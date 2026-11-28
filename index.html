@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ทีมเซลล์ | หน้าหลัก</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --subtext: #6b7280;
+      --border: #e5e7eb;
+      --primary: #4f46e5;
+      --bar-bg: #e5e7eb;
+    }
+    [data-theme="dark"] {
+      --bg: #111827;
+      --card: #1f2937;
+      --text: #f9fafb;
+      --subtext: #9ca3af;
+      --border: #374151;
+      --primary: #6366f1;
+      --bar-bg: #374151;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); transition: 0.2s; }
+    .container { max-width: 600px; margin: 0 auto; }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .user-info { display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .theme-btn { background: var(--card); border: 1px solid var(--border); border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 18px; }
+
+    /* Demo Role Switcher */
+    .role-bar { background: var(--card); border: 1px solid var(--border); padding: 8px 12px; border-radius: 12px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .role-bar select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+
+    /* Cards */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .progress-wrap { background: var(--bar-bg); height: 10px; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+    .progress-fill { background: #10b981; height: 100%; width: 0%; transition: 0.4s; }
+    .flex-between { display: flex; justify-content: space-between; font-size: 13px; color: var(--subtext); }
+
+    /* 8 Menu Grid */
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+    .menu-btn { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 12px; text-align: center; cursor: pointer; transition: 0.15s; color: var(--text); }
+    .menu-btn:active { transform: scale(0.97); }
+    .menu-icon { font-size: 28px; display: block; margin-bottom: 8px; }
+    .menu-label { font-size: 14px; font-weight: 600; }
+
+    /* Modal */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 16px; z-index: 99; }
+    .modal-bg.active { display: flex; }
+    .modal { background: var(--card); width: 100%; max-width: 480px; border-radius: 16px; padding: 20px; max-height: 85vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-weight: bold; font-size: 18px; }
+    .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text); }
+    input, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    .btn-primary { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+    .list-item { padding: 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- แถบสลับสิทธิ์ชั่วคราว (ก่อนเชื่อม LINE LIFF) -->
+    <div class="role-bar">
+      <span>โหมดทดสอบสิทธิ์:</span>
+      <select id="roleSelect" onchange="loadUser(this.value)">
+        <option value="demo_sale">เซลล์ทดสอบ (Sale)</option>
+        <option value="demo_host">ผู้จัดการ (Host - เห็นทุกคน)</option>
+      </select>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+      <div class="user-info">
+        <div class="avatar">CL</div>
+        <div>
+          <div style="font-size: 18px; font-weight: bold;">👋 สวัสดี</div>
+          <div id="userName" style="font-size: 13px; color: var(--subtext);">กำลังโหลด...</div>
+        </div>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()">🌙</button>
+    </div>
+
+    <!-- เป้าเดือนนี้ -->
+    <div class="card">
+      <div style="font-weight: 600;">เป้าเดือนนี้</div>
+      <div class="progress-wrap"><div id="targetBar" class="progress-fill"></div></div>
+      <div class="flex-between">
+        <span id="currentSales">0 บาท</span>
+        <span id="monthlyTarget">/ 0 บาท</span>
+      </div>
+    </div>
+
+    <!-- ลูกค้าที่รอติดตาม -->
+    <div class="card">
+      <div style="font-weight: 600;">👥 ลูกค้าที่รอติดตาม <span id="scopeBadge" style="font-size:12px; color:var(--primary);"></span></div>
+      <div id="pendingCount" style="font-size: 20px; font-weight: bold; margin-top: 6px;">0 ราย</div>
+    </div>
+
+    <!-- 8 เมนูหลัก -->
+    <div class="grid">
+      <button class="menu-btn" onclick="openCheckin()"><span class="menu-icon">📍</span><span class="menu-label">เช็คอิน</span></button>
+      <button class="menu-btn" onclick="openCustomers('pending')"><span class="menu-icon">✅</span><span class="menu-label">งานวันนี้</span></button>
+      <button class="menu-btn" onclick="openCustomers('all')"><span class="menu-icon">👤</span><span class="menu-label">ลูกค้าของฉัน</span></button>
+      <button class="menu-btn" onclick="openAddSale()"><span class="menu-icon">💰</span><span class="menu-label">บันทึกยอดขาย</span></button>
+      <button class="menu-btn" onclick="openCalendar()"><span class="menu-icon">📅</span><span class="menu-label">ปฏิทินงานช่าง</span></button>
+      <button class="menu-btn" onclick="openCalibration()"><span class="menu-icon">🔔</span><span class="menu-label">ครบรอบสอบเทียบ</span></button>
+      <button class="menu-btn" onclick="openRanking()"><span class="menu-icon">🏆</span><span class="menu-label">อันดับเซลล์</span></button>
+      <button class="menu-btn" onclick="openDailyReport()"><span class="menu-icon">📊</span><span class="menu-label">รายงานประจำวัน</span></button>
+    </div>
+  </div>
+
+  <!-- Modal แสดงข้อมูล/ฟอร์ม -->
+  <div id="modalBg" class="modal-bg">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="modalTitle">หัวข้อ</span>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // ======= ใส่ค่าเชื่อมต่อ SUPABASE ตรงนี้ =======
+    const SUPABASE_URL = 'https://ohtvggfzpcqwlnhvdhuk.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9odHZnZ2Z6cGNxd2xuaHZkaHVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NTM3MzUsImV4cCI6MjExMTQyOTczNX0.YWhhRzZtSgMElD_kCe13rtgL32LG8ilcemQf1Lm10xM';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalBg').classList.add('active');
+    }
+    function closeModal() { document.getElementById('modalBg').classList.remove('active'); }
+
+    // โหลดข้อมูลผู้ใช้และสรุปหน้าหลัก
+    async function loadUser(lineId) {
+      const { data: user } = await db.from('users').select('*').eq('line_user_id', lineId).single();
+      if (!user) return alert('ไม่พบข้อมูลผู้ใช้ในฐานข้อมูล');
+      currentUser = user;
+      document.getElementById('userName').innerText = `${user.display_name} (${user.role.toUpperCase()})`;
+      document.getElementById('scopeBadge').innerText = user.role === 'host' ? '(ทั้งทีม)' : '(ของฉัน)';
+
+      // ดึงยอดขายเดือนนี้
+      let salesQuery = db.from('sales').select('amount');
+      if (user.role !== 'host') salesQuery = salesQuery.eq('sale_id', user.id);
+      const { data: sales } = await salesQuery;
+      const totalSales = (sales || []).reduce((sum, s) => sum + Number(s.amount), 0);
+      const pct = Math.min(100, (totalSales / user.monthly_target) * 100);
+
+      document.getElementById('currentSales').innerText = totalSales.toLocaleString() + ' บาท';
+      document.getElementById('monthlyTarget').innerText = '/ ' + Number(user.monthly_target).toLocaleString() + ' บาท';
+      document.getElementById('targetBar').style.width = pct + '%';
+
+      // ดึงจำนวนลูกค้ารอติดตาม
+      let custQuery = db.from('customers').select('id', { count: 'exact' }).eq('status', 'pending');
+      if (user.role !== 'host') custQuery = custQuery.eq('sale_id', user.id);
+      const { count } = await custQuery;
+      document.getElementById('pendingCount').innerText = (count || 0) + ' ราย';
+    }
+
+    // 1. เช็คอินพร้อม GPS
+    function openCheckin() {
+      openModal('📍 เช็คอินเข้าพบลูกค้า', `
+        <input id="chkCustomer" placeholder="ชื่อบริษัท / ลูกค้า" />
+        <textarea id="chkNote" rows="3" placeholder="รายละเอียดการเข้าพบ..."></textarea>
+        <button class="btn-primary" onclick="submitCheckin()">ดึงพิกัด GPS และบันทึกเช็คอิน</button>
+      `);
+    }
+    async function submitCheckin() {
+      const customer_name = document.getElementById('chkCustomer').value;
+      const note = document.getElementById('chkNote').value;
+      if (!customer_name) return alert('กรุณากรอกชื่อลูกค้า');
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        await db.from('checkins').insert({
+          sale_id: currentUser.id, customer_name, note,
+          latitude: pos.coords.latitude, longitude: pos.coords.longitude
+        });
+        alert('เช็คอินสำเร็จ!'); closeModal();
+      }, async () => {
+        await db.from('checkins').insert({ sale_id: currentUser.id, customer_name, note });
+        alert('เช็คอินสำเร็จ (ไม่มีพิกัด GPS)'); closeModal();
+      });
+    }
+
+    // 2 & 3. ลูกค้า / งานวันนี้
+    async function openCustomers(filter) {
+      let q = db.from('customers').select('*');
+      if (currentUser.role !== 'host') q = q.eq('sale_id', currentUser.id);
+      if (filter === 'pending') q = q.eq('status', 'pending');
+      const { data } = await q;
+      const html = (data || []).map(c => `
+        <div class="list-item">
+          <b>${c.company_name}</b> (${c.status})<br>
+          <small>ผู้ติดต่อ: ${c.contact_name || '-'} | โทร: ${c.phone || '-'}</small>
+        </div>
+      `).join('') || '<p>ยังไม่มีข้อมูลลูกค้า</p>';
+      openModal(filter === 'pending' ? '✅ งานวันนี้ (รอติดตาม)' : '👤 รายชื่อลูกค้า', html);
+    }
+
+    // 4. บันทึกยอดขาย
+    function openAddSale() {
+      openModal('💰 บันทึกยอดขาย', `
+        <input id="saleCustomer" placeholder="ชื่อลูกค้า" />
+        <input id="saleAmount" type="number" placeholder="ยอดขาย (บาท)" />
+        <textarea id="saleNote" rows="2" placeholder="หมายเหตุ"></textarea>
+        <button class="btn-primary" onclick="submitSale()">บันทึกยอดขาย</button>
+      `);
+    }
+    async function submitSale() {
+      const customer_name = document.getElementById('saleCustomer').value;
+      const amount = Number(document.getElementById('saleAmount').value);
+      const note = document.getElementById('saleNote').value;
+      if (!customer_name || !amount) return alert('กรุณากรอกข้อมูลให้ครบ');
+      await db.from('sales').insert({ sale_id: currentUser.id, customer_name, amount, note });
+      alert('บันทึกยอดขายแล้ว!'); closeModal(); loadUser(currentUser.line_user_id);
+    }
+
+    // 5. ปฏิทินงานช่าง
+    async function openCalendar() {
+      const { data } = await db.from('technician_calendar').select('*').order('job_date');
+      const html = (data || []).map(j => `
+        <div class="list-item"><b>${j.job_date}</b> - ${j.technician_name}<br><small>${j.customer_name} (${j.note || '-'})</small></div>
+      `).join('') || '<p>ไม่มีคิวงานช่าง</p>';
+      openModal('📅 ปฏิทินงานช่าง', html);
+    }
+
+    // 6. ครบรอบสอบเทียบ
+    async function openCalibration() {
+      let q = db.from('customers').select('*').not('next_calibration_date', 'is', null).order('next_calibration_date');
+      if (currentUser.role !== 'host') q = q.eq('sale_id', currentUser.id);
+      const { data } = await q;
+      const html = (data || []).map(c => `
+        <div class="list-item"><b>${c.company_name}</b><br><small>ครบกำหนด: ${c.next_calibration_date}</small></div>
+      `).join('') || '<p>ไม่มีรายการครบรอบสอบเทียบ</p>';
+      openModal('🔔 ครบรอบสอบเทียบ', html);
+    }
+
+    // 7. อันดับเซลล์
+    async function openRanking() {
+      const { data: users } = await db.from('users').select('id, display_name');
+      const { data: sales } = await db.from('sales').select('sale_id, amount');
+      const totals = {};
+      (sales || []).forEach(s => totals[s.sale_id] = (totals[s.sale_id] || 0) + Number(s.amount));
+      const ranked = (users || []).map(u => ({ name: u.display_name, total: totals[u.id] || 0 })).sort((a,b) => b.total - a.total);
+      const html = ranked.map((r, i) => `<div class="list-item">#${i+1} <b>${r.name}</b> — ${r.total.toLocaleString()} บาท</div>`).join('');
+      openModal('🏆 อันดับเซลล์', html);
+    }
+
+    // 8. รายงานประจำวัน (ประวัติเช็คอิน)
+    async function openDailyReport() {
+      let q = db.from('checkins').select('*').order('created_at', { ascending: false }).limit(20);
+      if (currentUser.role !== 'host') q = q.eq('sale_id', currentUser.id);
+      const { data } = await q;
+      const html = (data || []).map(c => `
+        <div class="list-item"><b>${c.customer_name}</b><br><small>${c.note || '-'} | ${new Date(c.created_at).toLocaleString('th-TH')}</small></div>
+      `).join('') || '<p>ยังไม่มีประวัติเช็คอิน</p>';
+      openModal('📊 รายงานประจำวัน (เช็คอินล่าสุด)', html);
+    }
+
+    // เริ่มต้นโหลดด้วยสิทธิ์ Sale
+    loadUser('demo_sale');
+  </script>
+</body>
+</html>
